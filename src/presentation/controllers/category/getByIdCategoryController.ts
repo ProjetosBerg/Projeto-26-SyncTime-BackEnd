@@ -3,7 +3,6 @@ import { handleControllerError } from "@/presentation/helpers/handleControllerEr
 import { IResponse, ResponseStatus } from "@/utils/service";
 import { Controller } from "@/presentation/protocols/controller";
 import { GetByIdCategoryUseCase } from "@/data/usecases/category/getByIdCategoryUseCase";
-import { Category } from "./../../../domain/entities/postgres/Category";
 
 export class GetByIdCategoryController implements Controller {
   constructor(private readonly getByIdCategoryService: GetByIdCategoryUseCase) {
@@ -19,6 +18,7 @@ export class GetByIdCategoryController implements Controller {
       const result = await this.getByIdCategoryService.handle({
         categoryId: String(id),
         userId: req.user!.id,
+        includeRelatedRecords: req.query.includeRelatedRecords !== "false",
       });
       return res.status(200).json({
         status: ResponseStatus.OK,

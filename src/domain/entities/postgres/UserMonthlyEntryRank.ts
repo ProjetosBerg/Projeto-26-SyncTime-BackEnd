@@ -8,11 +8,13 @@ import {
   ManyToOne,
   JoinColumn,
   Unique,
+  Index,
 } from "typeorm";
 import { User } from "./User";
 
 @Entity("user_monthly_entry_rank")
 @Unique(["userId", "year", "month"])
+@Index("IDX_monthly_entry_rank_period_total", ["year", "month", "totalEntries"])
 export class UserMonthlyEntryRank extends BaseEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;

@@ -1,9 +1,11 @@
+import { InboxSourceType } from "@/infra/db/interfaces/inboxRepositoryProtocol";
+
 export interface InboxItem {
   id: string;
   title: string;
   updated_at: Date;
   path: string;
-  type: "note" | "category" | "monthly_record" | "routine" | "Custom_fields";
+  type: InboxSourceType;
   entityName:
     | "Anotação"
     | "Categoria"

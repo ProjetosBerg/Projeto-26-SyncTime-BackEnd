@@ -1,7 +1,4 @@
 import { Readable } from "stream";
-import * as csvStringify from "csv-stringify/sync";
-import * as ExcelJS from "exceljs";
-import PDFDocument from "pdfkit";
 import { ServerError } from "@/data/errors/ServerError";
 import { GenericExportUseCaseProtocol } from "../interfaces/export/genericExportUseCaseProtocol";
 
@@ -27,7 +24,7 @@ export class GenericExportUseCase implements GenericExportUseCaseProtocol {
 
       switch (data.format) {
         case "csv":
-          return this.generateCSVStream(data.headers, rows);
+          return await this.generateCSVStream(data.headers, rows);
         case "xlsx":
           return await this.generateXLSXStream(data.headers, rows);
         case "pdf":
@@ -45,8 +42,12 @@ export class GenericExportUseCase implements GenericExportUseCaseProtocol {
     }
   }
 
-  private generateCSVStream(headers: string[], rows: string[][]): Readable {
-    const csvContent = csvStringify.stringify([headers, ...rows], {
+  private async generateCSVStream(
+    headers: string[],
+    rows: string[][]
+  ): Promise<Readable> {
+    const { stringify } = await import("csv-stringify/sync");
+    const csvContent = stringify([headers, ...rows], {
       delimiter: ";",
       quoted: false,
       quoted_string: true,
@@ -67,6 +68,7 @@ export class GenericExportUseCase implements GenericExportUseCaseProtocol {
     headers: string[],
     rows: string[][]
   ): Promise<Readable> {
+    const { default: ExcelJS } = await import("exceljs");
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Dados");
 
@@ -163,6 +165,7 @@ export class GenericExportUseCase implements GenericExportUseCaseProtocol {
     rows: string[][],
     metadata: any
   ): Promise<Readable> {
+    const { default: PDFDocument } = await import("pdfkit");
     const doc = new PDFDocument({
       margin: 30,
       size: "A4",

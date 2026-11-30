@@ -6,6 +6,11 @@ import mongoDbConfig from "@/config/mongodb";
 import logger from "@/loaders/logger";
 import PostgresEntities from "@/domain/entities/postgres";
 import path from "path";
+import { performance } from "node:perf_hooks";
+import {
+  postgresPerformanceLogger,
+  recordMongoCommand,
+} from "./performanceMetrics";
 
 class DatabaseHelper {
   private typeOrmConnections: Connection[];
@@ -22,6 +27,7 @@ class DatabaseHelper {
   }
 
   async startPostgresConnection() {
+    const startedAt = performance.now();
     try {
       const postgresConnection = await createConnection({
         ...this.postgresDbConfig,
@@ -33,11 +39,12 @@ class DatabaseHelper {
         ],
 
         logging: false,
+        logger: postgresPerformanceLogger,
         maxQueryExecutionTime: 1000,
         name: "default",
       });
       this.typeOrmConnections.push(postgresConnection);
-      logger.info("Postgres connected");
+      logger.info(`[startup] postgresMs=${Math.round(performance.now() - startedAt)}`);
       return postgresConnection;
     } catch (error) {
       logger.error(`Database Postgres error: ${error}`);
@@ -46,14 +53,26 @@ class DatabaseHelper {
   }
 
   async startMongodbConnection() {
+    const startedAt = performance.now();
     try {
       const uri = this.mongoDbConfig.url;
+      const monitorCommands = process.env.PERFORMANCE_MONGO_COMMANDS === "true";
       await mongoose.connect(uri, {
         maxPoolSize: Number(process.env.MONGODB_MAX_POOL_SIZE || 20),
         connectTimeoutMS: 10000,
+        monitorCommands,
       });
       this.mongooseConnection = mongoose.connection;
-      logger.info("Mongodb connected");
+      if (monitorCommands) {
+        const client = this.mongooseConnection.getClient();
+        client.on("commandSucceeded", ({ duration }) =>
+          recordMongoCommand(duration, false)
+        );
+        client.on("commandFailed", ({ duration }) =>
+          recordMongoCommand(duration, true)
+        );
+      }
+      logger.info(`[startup] mongoMs=${Math.round(performance.now() - startedAt)}`);
       return this.mongooseConnection;
     } catch (error) {
       logger.error(`Database MongoDB error: ${error}`);

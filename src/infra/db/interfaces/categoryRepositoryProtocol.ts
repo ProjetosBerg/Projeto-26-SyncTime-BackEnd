@@ -53,6 +53,7 @@ export namespace CategoryRepositoryProtocol {
   export type FindByIdAndUserIdParams = {
     id: CategoryModel["id"];
     userId: CategoryModel["user_id"];
+    includeRelatedRecords?: boolean;
   };
   export type DeleteCategoryParams = {
     id: CategoryModel["id"];

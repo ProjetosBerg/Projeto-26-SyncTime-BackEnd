@@ -1,7 +1,12 @@
 import { UserMonthlyEntryRank } from "@/domain/entities/postgres/UserMonthlyEntryRank";
 import { Authentication } from "@/domain/entities/postgres/Authentication";
-import { getRepository } from "typeorm";
+import { Any, getRepository } from "typeorm";
 import { UserMonthlyEntryRankRepositoryProtocol } from "../interfaces/userMonthlyEntryRankRepositoryProtocol";
+
+type RankNotificationState = Pick<
+  UserMonthlyEntryRank,
+  "lastNotifiedRank" | "lastPositionLossNotifiedAt"
+>;
 
 export class UserMonthlyEntryRankRepository
   implements UserMonthlyEntryRankRepositoryProtocol
@@ -169,6 +174,7 @@ export class UserMonthlyEntryRankRepository
     try {
       const rankRepo = getRepository(UserMonthlyEntryRank);
       const ranks = await rankRepo.find({
+        select: { userId: true, totalEntries: true },
         where: { year: data.year, month: data.month },
         order: { totalEntries: "DESC" },
       });
@@ -255,6 +261,8 @@ export class UserMonthlyEntryRankRepository
     }[]
   > {
     try {
+      if (data.previousRanks.length === 0) return [];
+
       const startOfMonth = new Date(data.year, data.month - 1, 1);
       const currentTime = data.currentTime;
 
@@ -275,34 +283,46 @@ export class UserMonthlyEntryRankRepository
       }[] = [];
 
       for (const current of currentRanks) {
-        if (current.userId === data.userId) {
-          continue;
-        }
-
+        if (current.userId === data.userId) continue;
         const prevRank = prevRankMap.get(current.userId);
 
         if (prevRank !== undefined && current.rank > prevRank) {
-          const positionsLost = current.rank - prevRank;
-
-          const wasNotified = await this.wasRecentlyNotified({
+          lostPositions.push({
             userId: current.userId,
-            year: data.year,
-            month: data.month,
-            currentRank: current.rank,
-            timeWindowMinutes: 5,
+            positionsLost: current.rank - prevRank,
+            currentPosition: current.rank,
           });
-
-          if (!wasNotified) {
-            lostPositions.push({
-              userId: current.userId,
-              positionsLost,
-              currentPosition: current.rank,
-            });
-          }
         }
       }
 
-      return lostPositions;
+      if (lostPositions.length === 0) return [];
+
+      const previousNotifications = await getRepository(
+        UserMonthlyEntryRank
+      ).find({
+        select: {
+          userId: true,
+          lastNotifiedRank: true,
+          lastPositionLossNotifiedAt: true,
+        },
+        where: {
+          userId: Any(lostPositions.map(({ userId }) => userId)),
+          year: data.year,
+          month: data.month,
+        },
+      });
+      const notificationByUser = new Map(
+        previousNotifications.map((entry) => [entry.userId, entry])
+      );
+
+      return lostPositions.filter(
+        (entry) =>
+          !this.isRecentRankNotification(
+            notificationByUser.get(entry.userId),
+            entry.currentPosition,
+            5
+          )
+      );
     } catch (error: any) {
       throw new Error(
         `Erro ao encontrar usuários que perderam posições: ${error.message}`
@@ -372,24 +392,34 @@ export class UserMonthlyEntryRankRepository
         },
       });
 
-      if (!rank || !rank.lastPositionLossNotifiedAt) {
-        return false;
-      }
-
-      if (rank.lastNotifiedRank !== data.currentRank) {
-        return false;
-      }
-
-      const timeWindow = (data.timeWindowMinutes || 60) * 60 * 1000;
-      const timeSinceLastNotification =
-        Date.now() - rank.lastPositionLossNotifiedAt.getTime();
-
-      return timeSinceLastNotification < timeWindow;
+      return this.isRecentRankNotification(
+        rank,
+        data.currentRank,
+        data.timeWindowMinutes || 60
+      );
     } catch (error: any) {
       throw new Error(
         `Erro ao verificar notificação recente: ${error.message}`
       );
     }
+  }
+
+  private isRecentRankNotification(
+    state: RankNotificationState | null | undefined,
+    currentRank: number,
+    timeWindowMinutes: number
+  ): boolean {
+    if (
+      !state?.lastPositionLossNotifiedAt ||
+      state.lastNotifiedRank !== currentRank
+    ) {
+      return false;
+    }
+
+    return (
+      Date.now() - state.lastPositionLossNotifiedAt.getTime() <
+      timeWindowMinutes * 60 * 1000
+    );
   }
 
   /**

@@ -78,6 +78,7 @@ export class GetByUserIdTransactionUseCase
         await this.monthlyRecordRepository.findByIdAndUserId({
           id: String(data.monthlyRecordId),
           userId: data.userId,
+          includeTransactions: false,
         });
       if (!monthlyRecord) {
         throw new NotFoundError(
@@ -136,6 +137,7 @@ export class GetByUserIdTransactionUseCase
         const category = await this.categoryRepository.findByIdAndUserId({
           id: String(categoryId),
           userId: data.userId,
+          includeRelatedRecords: false,
         });
 
         if (!category) {

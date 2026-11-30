@@ -8,12 +8,14 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  Index,
 } from "typeorm";
 import { User } from "./User";
 import { Period } from "@/domain/models/postgres/RoutinModel";
 import { Notes } from "./Notes";
 
 @Entity("routines")
+@Index("IDX_routines_user_updated", ["user", "updated_at"])
 export class Routines extends BaseEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;

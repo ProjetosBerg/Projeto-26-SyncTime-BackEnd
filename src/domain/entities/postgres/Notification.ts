@@ -7,10 +7,13 @@ import {
   BaseEntity,
   ManyToOne,
   JoinColumn,
+  Index,
 } from "typeorm";
 import { User } from "./User";
 
 @Entity("notifications")
+@Index("IDX_notifications_user_created", ["userId", "created_at"])
+@Index("IDX_notifications_user_new", ["userId"], { where: '"isNew" = true' })
 export class Notification extends BaseEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
@@ -38,6 +41,9 @@ export class Notification extends BaseEntity {
 
   @Column({ type: "varchar", nullable: true })
   typeOfAction?: string;
+
+  @Column({ name: "user_id", type: "uuid" })
+  userId!: string;
 
   @ManyToOne(() => User, (user) => user.notifications, {
     nullable: false,

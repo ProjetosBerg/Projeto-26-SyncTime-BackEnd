@@ -258,11 +258,11 @@ export class AuthenticationRepository
    * @param {Date} [data.startDate] - Data inicial (opcional)
    * @param {Date} [data.endDate] - Data final (opcional)
    * @param {boolean} [data.onlyOffensive] - Filtrar apenas logins ofensivos (opcional)
-   * @returns {Promise<Authentication[]>} Lista de registros de autenticação
+   * @returns Dados necessários para calcular presença e quantidade de entradas
    */
   async findByUserAndPeriod(
     data: AuthenticationRepositoryProtocol.FindByUserAndPeriodParams
-  ): Promise<Authentication[]> {
+  ): Promise<AuthenticationRepositoryProtocol.PeriodEntry[]> {
     try {
       const repository = getRepository(Authentication);
       const whereClause: any = { userId: data.userId };
@@ -273,6 +273,7 @@ export class AuthenticationRepository
         whereClause.isOffensive = data.onlyOffensive;
       }
       const auths = await repository.find({
+        select: { loginAt: true, entryCount: true },
         where: whereClause,
         order: { loginAt: "ASC" },
       });

@@ -3,7 +3,6 @@ import { NotFoundError } from "@/data/errors/NotFoundError";
 import { UserRepositoryProtocol } from "@/infra/db/interfaces/userRepositoryProtocol";
 import { CategoryRepositoryProtocol } from "@/infra/db/interfaces/categoryRepositoryProtocol";
 import { MonthlyRecordRepositoryProtocol } from "@/infra/db/interfaces/monthlyRecordRepositoryProtocol";
-import { TransactionRepositoryProtocol } from "@/infra/db/interfaces/transactionRepositoryProtocol";
 import { TransactionCustomFieldRepositoryProtocol } from "@/infra/db/interfaces/TransactionCustomFieldRepositoryProtocol";
 import { CustomFieldsRepositoryProtocol } from "@/infra/db/interfaces/customFieldsRepositoryProtocol";
 import {
@@ -22,7 +21,6 @@ export class GetDashboardCategoryUseCase
     private readonly userRepository: UserRepositoryProtocol,
     private readonly categoryRepository: CategoryRepositoryProtocol,
     private readonly monthlyRecordRepository: MonthlyRecordRepositoryProtocol,
-    private readonly transactionRepository: TransactionRepositoryProtocol,
     private readonly customFieldRepository: CustomFieldsRepositoryProtocol,
     private readonly transactionCustomFieldRepository: TransactionCustomFieldRepositoryProtocol
   ) {}
@@ -42,6 +40,7 @@ export class GetDashboardCategoryUseCase
             await this.categoryRepository.findByIdAndUserId({
               id: data.categoryId,
               userId: data.userId,
+              includeRelatedRecords: false,
             }),
           ].filter(Boolean)
         : (
@@ -85,9 +84,12 @@ export class GetDashboardCategoryUseCase
         this.generateCategoryTypeBarChart(detailedData);
       const customFieldAggregates =
         this.generateCustomFieldAggregates(detailedData);
-      const transactionDateHistogram = this.generateTransactionDateHistogram(
-        detailedData,
-        data.groupBy || "month"
+      const transactionDateHistogram = timeSeriesData.map(
+        ({ period, periodLabel, totalTransactions }) => ({
+          period,
+          periodLabel,
+          totalTransactions,
+        })
       );
       const customChartsData = this.generateCustomChartsData(
         detailedData,
@@ -147,28 +149,58 @@ export class GetDashboardCategoryUseCase
     userId: string
   ): Promise<DashboardData["detailedData"]> {
     const detailedData: DashboardData["detailedData"] = [];
-    const transactionIds = monthlyRecords.flatMap((record) =>
-      (record.transactions || []).map((transaction: any) => transaction.id)
-    );
-    const [customFieldsByCategory, allCustomFieldValues] = await Promise.all([
-      Promise.all(
-        categories.map(async (category) => {
-          const { customFields } =
-            await this.customFieldRepository.findByRecordTypeId({
-              record_type_id: category!.record_type_id,
-              category_id: category!.id,
-              user_id: userId,
-            });
-          return [category!.id, customFields] as const;
-        })
-      ),
+    const transactionIds: string[] = [];
+    const recordsByCategory = new Map<string, typeof monthlyRecords>();
+    const categoriesWithTransactions = new Set<string>();
+
+    for (const record of monthlyRecords) {
+      const records = recordsByCategory.get(record.category_id) || [];
+      records.push(record);
+      recordsByCategory.set(record.category_id, records);
+
+      const transactions = record.transactions || [];
+      if (transactions.length > 0) {
+        categoriesWithTransactions.add(record.category_id);
+      }
+      for (const transaction of transactions) {
+        transactionIds.push(transaction.id);
+      }
+    }
+
+    const [customFields, allCustomFieldValues] = await Promise.all([
+      this.customFieldRepository.findForDashboard({
+        user_id: userId,
+        categories: categories
+          .filter((category) => categoriesWithTransactions.has(category.id))
+          .map((category) => ({
+            category_id: category.id,
+            record_type_id: category.record_type_id,
+          })),
+      }),
       this.transactionCustomFieldRepository.findByTransactionIds({
         transaction_ids: transactionIds,
         user_id: userId,
       }),
     ]);
-    const customFieldsByCategoryId = new Map(customFieldsByCategory);
-    const customFieldValuesByTransactionId = new Map<string, any[]>();
+    const customFieldsByCategoryId = new Map<
+      string,
+      Map<
+        string | undefined,
+        CustomFieldsRepositoryProtocol.DashboardCustomField
+      >
+    >();
+    for (const definition of customFields) {
+      if (!definition.category_id) continue;
+
+      const definitions =
+        customFieldsByCategoryId.get(definition.category_id) || new Map();
+      definitions.set(definition.id, definition);
+      customFieldsByCategoryId.set(definition.category_id, definitions);
+    }
+    const customFieldValuesByTransactionId = new Map<
+      string,
+      typeof allCustomFieldValues
+    >();
 
     for (const value of allCustomFieldValues) {
       const values =
@@ -178,41 +210,50 @@ export class GetDashboardCategoryUseCase
     }
 
     for (const category of categories) {
-      const customFieldDefs = customFieldsByCategoryId.get(category!.id) || [];
-      const customFieldDefsById = new Map(
-        customFieldDefs.map((definition) => [definition.id, definition])
-      );
-      const categoryRecords = monthlyRecords.filter(
-        (record) => record.category_id === category!.id
-      );
+      const customFieldDefsById = customFieldsByCategoryId.get(category!.id);
+      const categoryRecords = recordsByCategory.get(category!.id) || [];
       const enrichedRecords = categoryRecords.map((record) => {
         const transactions = record.transactions || [];
+        let totalAmount = 0;
+        let minAmount = Infinity;
+        let maxAmount = -Infinity;
+        let firstDate: string | null = null;
+        let lastDate: string | null = null;
+
         const enrichedTransactions = transactions.map((transaction: any) => {
           const customFieldValues =
             customFieldValuesByTransactionId.get(transaction.id) || [];
           const customFields = customFieldValues.map((value) => {
-            const cfDef = customFieldDefsById.get(value.custom_field_id);
+            const cfDef = customFieldDefsById?.get(value.custom_field_id);
             return {
               label: cfDef?.label || "Unknown",
               value: value.value,
               type: cfDef?.type || "text",
             };
           });
+          const amount = this.toFiniteNumber(transaction.amount);
+          const date = transaction.transaction_date;
+          const dateKey = String(date);
+          totalAmount += amount;
+          minAmount = Math.min(minAmount, amount);
+          maxAmount = Math.max(maxAmount, amount);
+          if (firstDate === null || dateKey < String(firstDate)) {
+            firstDate = date;
+          }
+          if (lastDate === null || dateKey > String(lastDate)) {
+            lastDate = date;
+          }
+
           return {
             id: transaction.id,
             title: transaction.title,
             description: transaction.description,
-            amount: this.toFiniteNumber(transaction.amount),
-            transactionDate: transaction.transaction_date,
+            amount,
+            transactionDate: date,
             customFields: customFields.length > 0 ? customFields : undefined,
           };
         });
-        const amounts = enrichedTransactions.map(
-          (transaction) => transaction.amount
-        );
-        const dates = enrichedTransactions
-          .map((transaction) => transaction.transactionDate)
-          .sort();
+        const count = enrichedTransactions.length;
         return {
           id: record.id,
           title: record.title,
@@ -223,17 +264,13 @@ export class GetDashboardCategoryUseCase
           year: record.year,
           status: record.status,
           transactionsSummary: {
-            count: enrichedTransactions.length,
-            totalAmount: amounts.reduce((sum, amount) => sum + amount, 0),
-            averageAmount:
-              amounts.length > 0
-                ? amounts.reduce((sum, amount) => sum + amount, 0) /
-                  amounts.length
-                : 0,
-            minAmount: amounts.length > 0 ? Math.min(...amounts) : 0,
-            maxAmount: amounts.length > 0 ? Math.max(...amounts) : 0,
-            firstTransactionDate: dates[0] || null,
-            lastTransactionDate: dates[dates.length - 1] || null,
+            count,
+            totalAmount,
+            averageAmount: count ? totalAmount / count : 0,
+            minAmount: count ? minAmount : 0,
+            maxAmount: count ? maxAmount : 0,
+            firstTransactionDate: firstDate,
+            lastTransactionDate: lastDate,
           },
           transactions: enrichedTransactions,
         };
@@ -349,14 +386,13 @@ export class GetDashboardCategoryUseCase
             transaction.transactionDate,
             groupBy
           );
-          const periodLabel = this.getPeriodLabel(
-            transaction.transactionDate,
-            groupBy
-          );
           if (!periodsMap.has(period)) {
             periodsMap.set(period, {
               period,
-              periodLabel,
+              periodLabel: this.getPeriodLabel(
+                transaction.transactionDate,
+                groupBy
+              ),
               totalAmount: 0,
               totalTransactions: 0,
               categories: new Map<string, any>(),
@@ -641,41 +677,6 @@ export class GetDashboardCategoryUseCase
       const totalSum = Array.from(agg.sums.values()).reduce((s, v) => s + v, 0);
       return { label, data, sums, totalSum };
     });
-  }
-  private generateTransactionDateHistogram(
-    detailedData: DashboardData["detailedData"],
-    groupBy: "day" | "week" | "month" | "year"
-  ): DashboardData["transactionDateHistogram"] {
-    const periodsMap = new Map<
-      string,
-      { period: string; periodLabel: string; totalTransactions: number }
-    >();
-    detailedData.forEach((item) => {
-      item.monthlyRecords.forEach((record) => {
-        record.transactions.forEach((transaction) => {
-          const period = this.getPeriodKey(
-            transaction.transactionDate,
-            groupBy
-          );
-          const periodLabel = this.getPeriodLabel(
-            transaction.transactionDate,
-            groupBy
-          );
-          if (!periodsMap.has(period)) {
-            periodsMap.set(period, {
-              period,
-              periodLabel,
-              totalTransactions: 0,
-            });
-          }
-          const periodData = periodsMap.get(period)!;
-          periodData.totalTransactions += 1;
-        });
-      });
-    });
-    return Array.from(periodsMap.values()).sort((a, b) =>
-      a.period.localeCompare(b.period)
-    );
   }
   private getPeriodKey(
     date: string,

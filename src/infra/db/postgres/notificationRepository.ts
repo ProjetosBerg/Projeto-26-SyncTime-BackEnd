@@ -56,12 +56,13 @@ export class NotificationRepository implements NotificationRepositoryProtocol {
   async findByIdAndUserId(
     data: NotificationRepositoryProtocol.FindByIdAndUserIdParams
   ): Promise<NotificationModel | null> {
+    if (!data.id || !data.userId) return null;
+
     const notification = await this.repository.findOne({
       where: {
         id: data.id,
-        user: { id: data.userId },
+        userId: data.userId,
       },
-      relations: ["user"],
     });
 
     if (!notification) return null;
@@ -75,7 +76,7 @@ export class NotificationRepository implements NotificationRepositoryProtocol {
       path: notification.path,
       payload: notification.payload,
       typeOfAction: notification.typeOfAction,
-      user_id: notification.user.id,
+      user_id: notification.userId,
       created_at: notification.created_at,
       updated_at: notification.updated_at,
     };
@@ -90,6 +91,8 @@ export class NotificationRepository implements NotificationRepositoryProtocol {
   async findByUserId(
     data: NotificationRepositoryProtocol.FindByUserIdParams
   ): Promise<{ notifications: NotificationModel[]; total: number }> {
+    if (!data.userId) return { notifications: [], total: 0 };
+
     const page = data.page || 1;
     const limit = data.limit || 10;
     const offset = (page - 1) * limit;
@@ -102,23 +105,18 @@ export class NotificationRepository implements NotificationRepositoryProtocol {
       ? { typeOfAction: data.typeOfAction }
       : {};
 
-    const whereCondition = search
-      ? [
-          {
-            title: ILike(`%${search}%`),
-            user: { id: data.userId },
-            ...isReadFilter,
-            ...typeOfActionFilter,
-          },
-        ]
-      : { user: { id: data.userId }, ...isReadFilter, ...typeOfActionFilter };
+    const whereCondition = {
+      userId: data.userId,
+      ...isReadFilter,
+      ...typeOfActionFilter,
+      ...(search ? { title: ILike(`%${search}%`) } : {}),
+    };
 
     const [notifications, total] = await this.repository.findAndCount({
       where: whereCondition,
-      relations: ["user"],
       take: limit,
       skip: offset,
-      order: { [sortBy]: order },
+      order: { [sortBy]: order, ...(sortBy === "id" ? {} : { id: "ASC" }) },
     });
 
     const formattedNotifications = notifications.map((notification) => ({
@@ -130,7 +128,7 @@ export class NotificationRepository implements NotificationRepositoryProtocol {
       path: notification.path,
       payload: notification.payload,
       typeOfAction: notification.typeOfAction,
-      user_id: notification.user.id,
+      user_id: notification.userId,
       created_at: notification.created_at,
       updated_at: notification.updated_at,
     }));
@@ -246,9 +244,11 @@ export class NotificationRepository implements NotificationRepositoryProtocol {
   async countNewByUserId(
     data: NotificationRepositoryProtocol.CountNewByUserIdParams
   ): Promise<number> {
+    if (!data.userId) return 0;
+
     return await this.repository.count({
       where: {
-        user: { id: data.userId },
+        userId: data.userId,
         isNew: true,
       },
     });

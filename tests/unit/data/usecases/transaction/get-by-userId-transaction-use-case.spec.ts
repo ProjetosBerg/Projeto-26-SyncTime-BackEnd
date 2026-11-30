@@ -157,6 +157,7 @@ describe("GetByUserIdTransactionUseCase", () => {
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
       id: input.monthlyRecordId,
       userId: input.userId,
+      includeTransactions: false,
     });
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(
       1
@@ -220,6 +221,7 @@ describe("GetByUserIdTransactionUseCase", () => {
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
       id: input.monthlyRecordId,
       userId: input.userId,
+      includeTransactions: false,
     });
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(
       1
@@ -465,6 +467,7 @@ describe("GetByUserIdTransactionUseCase", () => {
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
       id: input.monthlyRecordId,
       userId: input.userId,
+      includeTransactions: false,
     });
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(
       1
@@ -504,6 +507,7 @@ describe("GetByUserIdTransactionUseCase", () => {
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
       id: input.monthlyRecordId,
       userId: input.userId,
+      includeTransactions: false,
     });
     expect(monthlyRecordRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(
       1

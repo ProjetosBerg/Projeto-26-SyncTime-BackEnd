@@ -13,6 +13,9 @@ export interface CustomFieldsRepositoryProtocol {
   findByRecordTypeId(
     data: CustomFieldsRepositoryProtocol.findByRecordTypeIdParams
   ): Promise<{ customFields: CustomFieldModel[]; total: number }>;
+  findForDashboard(
+    data: CustomFieldsRepositoryProtocol.FindForDashboardParams
+  ): Promise<CustomFieldsRepositoryProtocol.DashboardCustomField[]>;
   findByIdAndUserId(
     data: CustomFieldsRepositoryProtocol.FindByIdAndUserIdParams
   ): Promise<CustomFieldModel | null>;
@@ -65,6 +68,16 @@ export namespace CustomFieldsRepositoryProtocol {
     category_id: CustomFieldModel["category_id"];
     record_type_id: number;
   };
+
+  export type FindForDashboardParams = {
+    user_id: string;
+    categories: Pick<findByRecordTypeIdParams, "category_id" | "record_type_id">[];
+  };
+
+  export type DashboardCustomField = Pick<
+    CustomFieldModel,
+    "id" | "category_id" | "label" | "type"
+  >;
 
   export type FindByIdsAndUserIdParams = {
     ids: CustomFieldModel["id"][];

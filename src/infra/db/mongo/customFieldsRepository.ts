@@ -66,6 +66,20 @@ export class CustomFieldsRepository implements CustomFieldsRepositoryProtocol {
 
     return { customFields, total: customFields.length };
   }
+
+  async findForDashboard(
+    data: CustomFieldsRepositoryProtocol.FindForDashboardParams
+  ): Promise<CustomFieldsRepositoryProtocol.DashboardCustomField[]> {
+    if (data.categories.length === 0) return [];
+
+    return CustomField.find({
+      user_id: data.user_id,
+      $or: data.categories,
+    })
+      .select({ _id: 0, id: 1, category_id: 1, label: 1, type: 1 })
+      .lean();
+  }
+
   async findByUserId(
     data: CustomFieldsRepositoryProtocol.findByUserIdParams
   ): Promise<{ customFields: CustomFieldModel[]; total: number }> {

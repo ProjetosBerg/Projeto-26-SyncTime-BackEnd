@@ -64,6 +64,7 @@ export namespace MonthlyRecordRepositoryProtocol {
   export type FindByIdAndUserIdParams = {
     id: MonthlyRecordModel["id"];
     userId: MonthlyRecordModel["user_id"];
+    includeTransactions?: boolean;
   };
   export type FindAllByUserIdParams = {
     userId: MonthlyRecordModel["user_id"];

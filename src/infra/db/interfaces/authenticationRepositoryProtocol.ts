@@ -40,7 +40,7 @@ export interface AuthenticationRepositoryProtocol {
    */
   findByUserAndPeriod(
     data: AuthenticationRepositoryProtocol.FindByUserAndPeriodParams
-  ): Promise<Authentication[]>;
+  ): Promise<AuthenticationRepositoryProtocol.PeriodEntry[]>;
 
   /**
    * Conta sessões por dia
@@ -77,6 +77,8 @@ export interface AuthenticationRepositoryProtocol {
 }
 
 export namespace AuthenticationRepositoryProtocol {
+  export type PeriodEntry = Pick<Authentication, "loginAt" | "entryCount">;
+
   export type CreateParams = {
     userId: string;
     loginAt?: Date;

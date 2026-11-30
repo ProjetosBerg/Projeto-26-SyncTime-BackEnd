@@ -152,7 +152,10 @@ export class CategoryRepository implements CategoryRepositoryProtocol {
         id: data.id,
         user: { id: data.userId },
       },
-      relations: ["user", "record_type", "monthly_records", "transactions"],
+      relations:
+        data.includeRelatedRecords === false
+          ? ["user", "record_type"]
+          : ["user", "record_type", "monthly_records", "transactions"],
     });
 
     if (!category) return null;

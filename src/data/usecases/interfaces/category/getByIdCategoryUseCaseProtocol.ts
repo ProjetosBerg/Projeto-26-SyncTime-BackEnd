@@ -8,5 +8,6 @@ export namespace GetByIdCategoryUseCaseProtocol {
   export type Params = {
     categoryId: CategoryModel["id"];
     userId: CategoryModel["user_id"];
+    includeRelatedRecords?: boolean;
   };
 }

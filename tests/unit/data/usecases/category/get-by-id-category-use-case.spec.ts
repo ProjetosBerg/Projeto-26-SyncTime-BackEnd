@@ -41,29 +41,34 @@ describe("GetByIdCategoryUseCase", () => {
     jest.clearAllMocks();
   });
 
-  test("should retrieve a category successfully", async () => {
-    const { sut, categoryRepositorySpy, userRepositorySpy } = makeSut();
-    userRepositorySpy.findOne.mockResolvedValue(mockUser);
-    categoryRepositorySpy.findByIdAndUserId.mockResolvedValue(mockCategory);
+  test.each([undefined, true, false])(
+    "should retrieve a category with includeRelatedRecords set to %p",
+    async (includeRelatedRecords) => {
+      const { sut, categoryRepositorySpy, userRepositorySpy } = makeSut();
+      userRepositorySpy.findOne.mockResolvedValue(mockUser);
+      categoryRepositorySpy.findByIdAndUserId.mockResolvedValue(mockCategory);
 
-    const input = {
-      categoryId: mockCategory.id!,
-      userId: mockUser.id,
-    };
+      const input = {
+        categoryId: mockCategory.id!,
+        userId: mockUser.id,
+        includeRelatedRecords,
+      };
 
-    const result = await sut.handle(input);
+      const result = await sut.handle(input);
 
-    expect(result).toEqual(mockCategory);
-    expect(userRepositorySpy.findOne).toHaveBeenCalledWith({
-      id: input.userId,
-    });
-    expect(userRepositorySpy.findOne).toHaveBeenCalledTimes(1);
-    expect(categoryRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
-      id: input.categoryId,
-      userId: input.userId,
-    });
-    expect(categoryRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(1);
-  });
+      expect(result).toEqual(mockCategory);
+      expect(userRepositorySpy.findOne).toHaveBeenCalledWith({
+        id: input.userId,
+      });
+      expect(userRepositorySpy.findOne).toHaveBeenCalledTimes(1);
+      expect(categoryRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
+        id: input.categoryId,
+        userId: input.userId,
+        includeRelatedRecords,
+      });
+      expect(categoryRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(1);
+    }
+  );
 
   test("should throw ValidationError if id is missing", async () => {
     const { sut, categoryRepositorySpy, userRepositorySpy } = makeSut();

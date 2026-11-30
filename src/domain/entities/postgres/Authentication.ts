@@ -7,11 +7,19 @@ import {
   BaseEntity,
   ManyToOne,
   JoinColumn,
+  Index,
 } from "typeorm";
 import { v4 as uuidv4 } from "uuid";
 import { User } from "./User";
 
 @Entity("authentication")
+@Index(
+  "IDX_authentication_active_user_session_created",
+  ["userId", "sessionId", "createdAt"],
+  { where: '"logoutAt" IS NULL' }
+)
+@Index("IDX_authentication_user_login", ["userId", "loginAt"])
+@Index("IDX_authentication_login", ["loginAt"])
 export class Authentication extends BaseEntity {
   @PrimaryGeneratedColumn("uuid")
   id!: string;

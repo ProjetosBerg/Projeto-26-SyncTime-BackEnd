@@ -46,6 +46,7 @@ export class GetByIdCategoryUseCase implements GetByIdCategoryUseCaseProtocol {
       const category = await this.categoryRepository.findByIdAndUserId({
         id: data.categoryId,
         userId: data.userId,
+        includeRelatedRecords: data.includeRelatedRecords,
       });
 
       if (!category) {

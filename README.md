@@ -241,6 +241,13 @@ Fluxo típico:
 Route -> Middleware -> Controller -> Use Case -> Repository -> Database
 ```
 
+### Tempos de resposta em produção
+
+- Os logs `[startup]` registram a conexão inicial de cada banco e o tempo até o servidor aceitar conexões HTTP. O tempo que a hospedagem leva para iniciar o processo aparece na medição externa e nos logs do provedor.
+- Os logs `[performance]` registram, por minuto e por rota, quantidade de requisições, duração média e máxima, erros 5xx, timeouts HTTP (408 e 504) e conexões encerradas antes da resposta. Usam o modelo da rota, sem identificadores ou parâmetros.
+- No PostgreSQL, o mesmo relatório conta erros e mede consultas que ultrapassam 1 segundo, sem registrar SQL ou valores. Para investigar o MongoDB, defina `PERFORMANCE_MONGO_COMMANDS=true` para contar comandos, registrar duração média e máxima e contar falhas, sem registrar os comandos.
+- No Render, use `/api/health` como caminho do health check. Para distinguir o tempo da instância do tempo da aplicação, compare o tempo até o primeiro byte desse endpoint após inatividade e após uma resposta recente com os logs `[startup]`.
+
 ## Rotas da API
 
 Todas as rotas REST ficam sob o prefixo `/api`.
@@ -444,7 +451,7 @@ Para deploy em ambiente tradicional:
 
 ```bash
 npm run build
-npm start
+node dist/src/server.js
 ```
 
 Em produção, configure:

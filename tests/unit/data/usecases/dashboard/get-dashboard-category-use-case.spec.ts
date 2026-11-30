@@ -1,7 +1,6 @@
 import { UserRepositoryProtocol } from "@/infra/db/interfaces/userRepositoryProtocol";
 import { CategoryRepositoryProtocol } from "@/infra/db/interfaces/categoryRepositoryProtocol";
 import { MonthlyRecordRepositoryProtocol } from "@/infra/db/interfaces/monthlyRecordRepositoryProtocol";
-import { TransactionRepositoryProtocol } from "@/infra/db/interfaces/transactionRepositoryProtocol";
 import { TransactionCustomFieldRepositoryProtocol } from "@/infra/db/interfaces/TransactionCustomFieldRepositoryProtocol";
 import { CustomFieldsRepositoryProtocol } from "@/infra/db/interfaces/customFieldsRepositoryProtocol";
 import { NotFoundError } from "@/data/errors/NotFoundError";
@@ -82,17 +81,10 @@ export const makeMonthlyRecordRepository =
     ...({} as any),
   });
 
-export const makeTransactionRepository =
-  (): jest.Mocked<TransactionRepositoryProtocol> => ({
-    ...({} as any),
-  });
-
 export const makeCustomFieldsRepository =
   (): jest.Mocked<CustomFieldsRepositoryProtocol> => ({
-    findByRecordTypeId: jest.fn().mockResolvedValue({
-      customFields: [mockCustomField],
-      total: 1,
-    }),
+    findForDashboard: jest.fn().mockResolvedValue([mockCustomField]),
+    findByRecordTypeId: jest.fn(),
     ...({} as any),
   });
 
@@ -111,7 +103,6 @@ const makeSut = () => {
   const userRepositorySpy = makeUserRepository();
   const categoryRepositorySpy = makeCategoryRepository();
   const monthlyRecordRepositorySpy = makeMonthlyRecordRepository();
-  const transactionRepositorySpy = makeTransactionRepository();
   const customFieldsRepositorySpy = makeCustomFieldsRepository();
   const transactionCustomFieldRepositorySpy =
     makeTransactionCustomFieldRepository();
@@ -120,7 +111,6 @@ const makeSut = () => {
     userRepositorySpy,
     categoryRepositorySpy,
     monthlyRecordRepositorySpy,
-    transactionRepositorySpy,
     customFieldsRepositorySpy,
     transactionCustomFieldRepositorySpy
   );
@@ -130,7 +120,6 @@ const makeSut = () => {
     userRepositorySpy,
     categoryRepositorySpy,
     monthlyRecordRepositorySpy,
-    transactionRepositorySpy,
     customFieldsRepositorySpy,
     transactionCustomFieldRepositorySpy,
   };
@@ -147,6 +136,7 @@ describe("GetDashboardCategoryUseCase", () => {
       userRepositorySpy,
       categoryRepositorySpy,
       monthlyRecordRepositorySpy,
+      customFieldsRepositorySpy,
       transactionCustomFieldRepositorySpy,
     } = makeSut();
     const input = { userId: String(mockUser.id) };
@@ -166,6 +156,22 @@ describe("GetDashboardCategoryUseCase", () => {
     expect(result.summary.totalCategories).toBe(1);
     expect(result.summary.totalMonthlyRecords).toBe(1);
     expect(result.summary.totalTransactions).toBe(2);
+    expect(result.detailedData[0].monthlyRecords[0].transactionsSummary).toEqual({
+      count: 2,
+      totalAmount: 125.5,
+      averageAmount: 62.75,
+      minAmount: 50,
+      maxAmount: 75.5,
+      firstTransactionDate: "2024-01-15",
+      lastTransactionDate: "2024-01-20",
+    });
+    expect(result.transactionDateHistogram).toEqual(
+      result.timeSeriesData.map(({ period, periodLabel, totalTransactions }) => ({
+        period,
+        periodLabel,
+        totalTransactions,
+      }))
+    );
     expect(userRepositorySpy.findOne).toHaveBeenCalledWith({
       id: input.userId,
     });
@@ -184,6 +190,17 @@ describe("GetDashboardCategoryUseCase", () => {
       1
     );
     expect(monthlyRecordRepositorySpy.findByUserId).not.toHaveBeenCalled();
+    expect(customFieldsRepositorySpy.findForDashboard).toHaveBeenCalledWith({
+      user_id: input.userId,
+      categories: [
+        {
+          category_id: mockCategoryWithRecordType.id,
+          record_type_id: mockCategoryWithRecordType.record_type_id,
+        },
+      ],
+    });
+    expect(customFieldsRepositorySpy.findForDashboard).toHaveBeenCalledTimes(1);
+    expect(customFieldsRepositorySpy.findByRecordTypeId).not.toHaveBeenCalled();
     expect(
       transactionCustomFieldRepositorySpy.findByTransactionIds
     ).toHaveBeenCalledWith({
@@ -218,6 +235,7 @@ describe("GetDashboardCategoryUseCase", () => {
     expect(categoryRepositorySpy.findByIdAndUserId).toHaveBeenCalledWith({
       id: input.categoryId,
       userId: input.userId,
+      includeRelatedRecords: false,
     });
     expect(categoryRepositorySpy.findByIdAndUserId).toHaveBeenCalledTimes(1);
     expect(monthlyRecordRepositorySpy.findForDashboard).toHaveBeenCalledTimes(

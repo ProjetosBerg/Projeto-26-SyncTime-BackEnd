@@ -201,16 +201,18 @@ export class MonthlyRecordRepository
       });
 
     if (data.startDate) {
+      const [startYear, startMonth] = data.startDate.split("-").map(Number);
       query.andWhere(
-        "(monthlyRecord.year * 100 + monthlyRecord.month) >= :startPeriod",
-        { startPeriod: this.toYearMonth(data.startDate) }
+        "(monthlyRecord.year, monthlyRecord.month) >= (:startYear, :startMonth)",
+        { startYear, startMonth }
       );
     }
 
     if (data.endDate) {
+      const [endYear, endMonth] = data.endDate.split("-").map(Number);
       query.andWhere(
-        "(monthlyRecord.year * 100 + monthlyRecord.month) <= :endPeriod",
-        { endPeriod: this.toYearMonth(data.endDate) }
+        "(monthlyRecord.year, monthlyRecord.month) <= (:endYear, :endMonth)",
+        { endYear, endMonth }
       );
     }
 
@@ -237,11 +239,6 @@ export class MonthlyRecordRepository
     }));
   }
 
-  private toYearMonth(date: string): number {
-    const [year, month] = date.split("-").map(Number);
-    return year * 100 + month;
-  }
-
   /**
    * Busca um registro mensal por ID e ID do usuário
    * @param {MonthlyRecordRepositoryProtocol.FindByIdAndUserIdParams} data - Os dados para busca
@@ -257,7 +254,10 @@ export class MonthlyRecordRepository
         id: data.id,
         user: { id: data.userId },
       },
-      relations: ["category", "transactions"],
+      relations:
+        data.includeTransactions === false
+          ? ["category"]
+          : ["category", "transactions"],
     });
 
     if (!monthlyRecord) return null;
