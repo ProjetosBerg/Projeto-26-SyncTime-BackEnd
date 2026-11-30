@@ -13,7 +13,6 @@ import {
 import { Category } from "./Category";
 import { User } from "./User";
 import { Transaction } from "./Transaction";
-// TODO: adicionar status
 @Entity("monthly_records")
 @Index("IDX_monthly_records_user_category_period", [
   "user",

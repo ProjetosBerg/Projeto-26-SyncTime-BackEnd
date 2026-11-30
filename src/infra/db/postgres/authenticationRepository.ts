@@ -1,4 +1,3 @@
-// src/infra/db/repositories/AuthenticationRepository.ts
 import { Authentication } from "@/domain/entities/postgres/Authentication";
 import { Between, getRepository, IsNull } from "typeorm";
 import { AuthenticationRepositoryProtocol } from "../interfaces/authenticationRepositoryProtocol";

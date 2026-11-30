@@ -3,7 +3,6 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  // Configuração para JavaScript e TypeScript
   {
     files: ["**/*.{js,mjs,cjs,ts,mts,cts}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -16,7 +15,6 @@ export default tseslint.config(
       },
     },
   },
-  // Configurações adicionais, se necessário
   {
     rules: {
       semi: ["error", "always"],

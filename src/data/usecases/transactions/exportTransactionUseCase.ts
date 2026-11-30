@@ -1,4 +1,3 @@
-// data/usecases/transactions/exportTransactionUseCase.ts
 import { Readable } from "stream";
 import { ServerError } from "@/data/errors/ServerError";
 import { NotFoundError } from "@/data/errors/NotFoundError";

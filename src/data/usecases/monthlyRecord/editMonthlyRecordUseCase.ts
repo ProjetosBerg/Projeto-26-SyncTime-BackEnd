@@ -8,8 +8,8 @@ import { NotificationRepositoryProtocol } from "@/infra/db/interfaces/notificati
 import { EditMonthlyRecordUseCaseProtocol } from "@/data/usecases/interfaces/monthlyRecord/editMonthlyRecordUseCaseProtocol";
 import { MonthlyRecordMock } from "@/domain/models/postgres/MonthlyRecordModel";
 import { editMonthlyRecordValidationSchema } from "@/data/usecases/validation/monthlyRecord/editMonthlyRecordValidationSchema";
-import { getIo } from "@/lib/socket"; // Adicionado: acesso ao io
-import logger from "@/loaders/logger"; // Adicionado: para logs (assumindo que você tem)
+import { getIo } from "@/lib/socket";
+import logger from "@/loaders/logger";
 
 /**
  * Atualiza um registro mensal existente para um usuário específico

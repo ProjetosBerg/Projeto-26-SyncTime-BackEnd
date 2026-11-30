@@ -1,4 +1,3 @@
-// TODO VERIFICAR QUANDO LANÇAR NA PRODUÇÃO PARA FAZER AS MIGRATIONS
 import "reflect-metadata";
 import { DataSource } from "typeorm";
 import postgresDbConfig from "@/config/postgres";

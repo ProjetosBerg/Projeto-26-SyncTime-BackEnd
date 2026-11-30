@@ -102,8 +102,6 @@ export class TransactionCustomFieldRepository
       { ordered: true }
     );
 
-    // Os valores antigos só são removidos depois que todos os novos foram
-    // persistidos. Assim, uma falha no upsert não deixa a transação sem dados.
     await TransactionCustomFieldValueModel.deleteMany({
       ...ownerFilter,
       custom_field_id: {

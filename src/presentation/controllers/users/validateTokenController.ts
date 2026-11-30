@@ -1,4 +1,3 @@
-// Atualizado: src/presentation/controllers/users/ValidateTokenController.ts
 import { Request, Response } from "express";
 import { IResponse, ResponseStatus } from "@/utils/service";
 import { Controller } from "@/presentation/protocols/controller";

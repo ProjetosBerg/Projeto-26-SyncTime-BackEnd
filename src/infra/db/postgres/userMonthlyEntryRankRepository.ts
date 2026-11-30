@@ -14,23 +14,12 @@ export class UserMonthlyEntryRankRepository
   constructor() {}
 
   /**
-   * Obtém a lista paginada de usuários ranqueados por total de entradas em um mês/ano específico (descendente ou ascendente).
-   * @param {Object} data - Dados para o rank
-   * @param {number} data.year - Ano
-   * @param {number} data.month - Mês (1-12)
-   * @param {number} [data.page=1] - Página atual
-   * @param {number} [data.limit=10] - Limite por página
-   * @param {string} [data.order="DESC"] - Ordem (ASC ou DESC)
-   * @returns {Promise<{rankedUsers: {userId: string, totalEntries: number, rank: number}[], total: number}>} Lista paginada ranqueada e total
-   */
-
-  /**
    * Busca um registro de rank mensal por userId, year e month.
    * @param {Object} data - Dados para busca
    * @param {string} data.userId - ID do usuário
    * @param {number} data.year - Ano
    * @param {number} data.month - Mês (1-12)
-   * @returns {Promise<UserMonthlyEntryRank | undefined>} O registro ou undefined se não encontrado
+   * @returns {Promise<UserMonthlyEntryRank | null>} O registro ou null se não encontrado
    */
   async findOneRankUser(data: {
     userId: string;
@@ -47,6 +36,16 @@ export class UserMonthlyEntryRankRepository
     }
   }
 
+  /**
+   * Obtém a lista paginada de usuários ranqueados por total de entradas em um mês/ano específico (descendente ou ascendente).
+   * @param {Object} data - Dados para o rank
+   * @param {number} data.year - Ano
+   * @param {number} data.month - Mês (1-12)
+   * @param {number} [data.page=1] - Página atual
+   * @param {number} [data.limit=10] - Limite por página
+   * @param {string} [data.order="DESC"] - Ordem (ASC ou DESC)
+   * @returns {Promise<{rankedUsers: {userId: string, name: string, totalEntries: number, rank: number}[], total: number}>} Lista paginada ranqueada e total
+   */
   async getAllRankedForMonthPaginated(data: {
     year: number;
     month: number;

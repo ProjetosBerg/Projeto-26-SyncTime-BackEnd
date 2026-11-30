@@ -1,4 +1,3 @@
-// src/infra/db/interfaces/authenticationRepositoryProtocol.ts
 import { Authentication } from "@/domain/entities/postgres/Authentication";
 
 export interface AuthenticationRepositoryProtocol {

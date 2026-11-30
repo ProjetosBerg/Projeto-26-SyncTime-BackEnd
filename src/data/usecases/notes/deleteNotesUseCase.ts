@@ -6,7 +6,6 @@ import { DeleteNotesUseCaseProtocol } from "../interfaces/notes/deleteNotesUseCa
 import { deleteNotesValidationSchema } from "../validation/notes/deleteNotesValidationSchema";
 import { NotificationModel } from "@/domain/models/postgres/NotificationModel";
 
-// NOVO: Socket.IO
 import { getIo } from "@/lib/socket";
 import logger from "@/loaders/logger";
 

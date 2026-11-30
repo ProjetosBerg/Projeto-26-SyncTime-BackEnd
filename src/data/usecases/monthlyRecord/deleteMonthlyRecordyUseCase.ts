@@ -6,8 +6,8 @@ import { NotificationRepositoryProtocol } from "@/infra/db/interfaces/notificati
 import { DeleteMonthlyRecordUseCaseProtocol } from "@/data/usecases/interfaces/monthlyRecord/deleteMonthlyRecordUseCaseProtocol";
 import { NotificationModel } from "@/domain/models/postgres/NotificationModel";
 import { deleteMonthlyRecordValidationSchema } from "@/data/usecases/validation/monthlyRecord/deleteMonthlyRecordValidationSchema";
-import { getIo } from "@/lib/socket"; // Adicionado: acesso ao io
-import logger from "@/loaders/logger"; // Adicionado: para logs (assumindo que você tem)
+import { getIo } from "@/lib/socket";
+import logger from "@/loaders/logger";
 import { TransactionCustomFieldRepositoryProtocol } from "@/infra/db/interfaces/TransactionCustomFieldRepositoryProtocol";
 
 /**

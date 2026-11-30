@@ -263,7 +263,7 @@ export class CreateSummaryDayNotesUseCase
   }
 
   private getTimeSlotForNote(note: any): string {
-    if (!note.startTime) return "Noite"; // Default
+    if (!note.startTime) return "Noite";
 
     const hour = parseInt(note.startTime.split(":")[0]);
     const slot = this.TIME_SLOTS.find((s) => hour >= s.start && hour < s.end);

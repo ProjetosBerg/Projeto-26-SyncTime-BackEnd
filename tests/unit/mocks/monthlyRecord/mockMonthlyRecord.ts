@@ -1,7 +1,6 @@
 import { MonthlyRecordMock } from "@/domain/models/postgres/MonthlyRecordModel";
 import { mockCategory } from "../category/mockCategory";
 
-// Tipo somente com os dados
 
 export const mockMonthlyRecord: MonthlyRecordMock = {
   id: "monthly-record-123",

@@ -53,7 +53,6 @@ export const initSocketEvents = (io: Server): void => {
     socket.emit("welcome", { message: "Bem-vindo ao sistema via Socket.IO!" });
     socket.emit("authSuccess", { message: "Autenticado com sucesso!" });
 
-    // Evento de desconexão
     socket.on("disconnect", () => {
       logger.info(`Cliente autenticado desconectado: ${socket.id}`);
     });

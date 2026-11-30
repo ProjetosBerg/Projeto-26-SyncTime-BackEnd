@@ -32,8 +32,8 @@ export class MonthlyRecordRepository
    * @param {MonthlyRecordRepositoryProtocol.CreateMonthlyRecord} data - Os dados para criação do registro mensal
    * @param {string} data.title - Título do registro mensal
    * @param {string} [data.description] - Descrição opcional do registro mensal
-   * @param {number} data.goal - Meta do registro mensal
-   * @param {number} [data.initial_balance] - Saldo inicial opcional
+   * @param {string} data.goal - Meta do registro mensal
+   * @param {number | null} [data.initial_balance] - Saldo inicial opcional
    * @param {number} data.month - Mês do registro
    * @param {number} data.year - Ano do registro
    * @param {string} data.categoryId - ID da categoria
@@ -272,7 +272,7 @@ export class MonthlyRecordRepository
    * @param {string} data.userId - ID do usuário
    * @param {string} [data.title] - Título do registro mensal
    * @param {string} [data.description] - Descrição do registro mensal
-   * @param {number} [data.goal] - Meta do registro mensal
+   * @param {string} [data.goal] - Meta do registro mensal
    * @param {number} [data.initial_balance] - Saldo inicial
    * @param {string} [data.categoryId] - ID da categoria
    * @param {string} [data.status] - Status do registro mensal

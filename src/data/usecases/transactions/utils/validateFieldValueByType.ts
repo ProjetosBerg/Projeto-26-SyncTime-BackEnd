@@ -68,7 +68,6 @@ export function validateFieldValueByType(
           `O campo "${fieldLabel}" deve ser um valor monetário positivo`
         );
       }
-      // Checa precisão de 2 casas decimais
       if (Math.abs(value * 100 - Math.round(value * 100)) > Number.EPSILON) {
         throw new BusinessRuleError(
           `O campo "${fieldLabel}" deve ter no máximo 2 casas decimais`
